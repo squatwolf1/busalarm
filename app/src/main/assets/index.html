@@ -814,27 +814,51 @@ phCv.addEventListener('pointerdown',e=>{if(!phImg)return;phCv.setPointerCapture(
 phCv.addEventListener('pointermove',e=>{if(!phDrag)return;const p=phPos(e);phBox=[Math.min(phDrag[0],p[0]),Math.min(phDrag[1],p[1]),Math.max(phDrag[0],p[0]),Math.max(phDrag[1],p[1])];phDraw();});
 phCv.addEventListener('pointerup',()=>{if(!phDrag)return;phDrag=null;if((phBox[2]-phBox[0])<.04||(phBox[3]-phBox[1])<.04){phBox=[.05,.05,.95,.95];phBoxSet=false;}else phBoxSet=true;phDraw();$('#ph-cap').textContent=phBoxSet?'이 네모 안의 물체를 그려요':'끌어서 물체를 네모로 고르세요';});
 $('#img-file').onchange=e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{
-  let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,768/Math.max(w,h));w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));
+  let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,1600/Math.max(w,h));w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;x.drawImage(im,0,0,w,h);
   imgData=x.getImageData(0,0,w,h);imgInfo=detectPixelArt(imgData,k===1);phImg=c;phSubject='';
   const cw=Math.min(520,w),ch=Math.round(cw*h/w);phCv.width=cw*2;phCv.height=ch*2;phCv.style.aspectRatio=w+'/'+h;
   phBox=[.05,.05,.95,.95];phBoxSet=false;$('#ph-wrap').hidden=false;$('#ph-cap').textContent='끌어서 물체를 네모로 고르세요';phDraw();showImgInfo();URL.revokeObjectURL(url);
   $('#img-go').disabled=false;$('#ph-ai').disabled=false;$('#ph-status').textContent='';};im.onerror=()=>toast('이미지를 열 수 없어요');im.src=url;};
+/* Is this image already pixel art (possibly enlarged, possibly JPEG-compressed)?
+   Pixel art only changes colour on block borders, so strong colour edges line up on a grid of the scale. */
 function detectPixelArt(d,native){
-  const {width:w,height:h,data}=d;const px=(x,y)=>{const i=(y*w+x)*4;return data[i+3]<128?-1:(data[i]<<16)|(data[i+1]<<8)|data[i+2];};
-  const set=new Set();for(let y=0;y<h&&set.size<=5000;y++)for(let x=0;x<w;x++)set.add(px(x,y));
-  set.delete(-1);const colors=set.size;
-  let scale=1;if(native){for(let s=Math.min(32,Math.floor(Math.min(w,h)/4));s>=2;s--){let ok=0,tot=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(x%s===0&&y%s===0)continue;tot++;if(px(x,y)===px(x-x%s,y-y%s))ok++;}if(tot&&ok/tot>.97){scale=s;break;}}}
-  const nw=Math.round(w/scale),nh=Math.round(h/scale);
-  const isPixel=native&&colors<=64&&(scale>=2||Math.max(w,h)<=128);
-  const own=[];if(colors<=32)set.forEach(v=>own.push(((v>>16)&255).toString(16).padStart(2,'0')+((v>>8)&255).toString(16).padStart(2,'0')+(v&255).toString(16).padStart(2,'0')));
-  return {colors,scale,nw,nh,isPixel,own,w,h};
+  const {width:w,height:h,data}=d;
+  const D=(i,j)=>{const a=data[i+3]<128,b=data[j+3]<128;if(a||b)return a===b?0:255;return Math.abs(data[i]-data[j])+Math.abs(data[i+1]-data[j+1])+Math.abs(data[i+2]-data[j+2]);};
+  // positions of strong edges (between x-1|x and y-1|y)
+  const ex=new Float64Array(w+1),ey=new Float64Array(h+1);let nE=0;
+  for(let y=0;y<h;y++)for(let x=1;x<w;x++){if(D((y*w+x-1)*4,(y*w+x)*4)>90){ex[x]++;nE++;}}
+  for(let y=1;y<h;y++)for(let x=0;x<w;x++){if(D(((y-1)*w+x)*4,(y*w+x)*4)>90){ey[y]++;nE++;}}
+  // best grid: largest scale s (with offset) that explains ≥85% of the edges
+  const fit=(arr,len,s)=>{let tot=0;for(let i=0;i<=len;i++)tot+=arr[i];if(!tot)return [1,0];let best=0,bo=0;for(let o=0;o<s;o++){let c=0;for(let i=o;i<=len;i+=s)c+=arr[i];if(c>best){best=c;bo=o;}}return [best/tot,bo];};
+  let scale=1,ox=0,oy=0,gridFit=0;
+  if(native&&nE>20){for(let s=Math.min(32,Math.floor(Math.min(w,h)/4));s>=2;s--){const [fx,ox2]=fit(ex,w,s),[fy,oy2]=fit(ey,h,s);const f=Math.min(fx,fy);if(f>=0.85){scale=s;ox=ox2;oy=oy2;gridFit=f;break;}}}
+  const nw=Math.floor((w-ox)/scale),nh=Math.floor((h-oy)/scale);
+  // sample each block from its inner half (median), which removes JPEG noise
+  const cells=[];
+  for(let Y=0;Y<nh;Y++)for(let X=0;X<nw;X++){const r=[],g=[],b=[];let tr=0,n=0;const q=Math.max(0,Math.floor(scale/4));
+    for(let y=oy+Y*scale+q;y<oy+(Y+1)*scale-q;y++)for(let x=ox+X*scale+q;x<ox+(X+1)*scale-q;x++){const i=(y*w+x)*4;n++;if(data[i+3]<128){tr++;continue;}r.push(data[i]);g.push(data[i+1]);b.push(data[i+2]);}
+    if(!n||tr*2>=n){cells.push(null);continue;}const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1];};cells.push([med(r),med(g),med(b)]);}
+  // merge near-identical colours (JPEG shifts them a little)
+  const pal=[];const idx=cells.map(c=>{if(!c)return -1;for(let k=0;k<pal.length;k++){const p=pal[k];if(Math.abs(p[0]-c[0])+Math.abs(p[1]-c[1])+Math.abs(p[2]-c[2])<28)return k;}pal.push(c);return pal.length-1;});
+  let exact=new Set();for(let y=0;y<h&&exact.size<=5000;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(data[i+3]>=128)exact.add((data[i]<<16)|(data[i+1]<<8)|data[i+2]);}
+  const colors=scale>=2?pal.length:exact.size;
+  const isPixel=native&&scale>=2&&pal.length<=64;
+  const own=pal.length<=32?pal.map(rgb2hex):[];
+  // a solid background (JPG has no transparency, or a white/black backdrop) that touches the border → transparent
+  let bgRemoved=false;
+  if(scale>=2&&nw>2&&nh>2){const cnt=new Map();let bc=0;for(let X=0;X<nw;X++)for(const Y of [0,nh-1]){bc++;const k=idx[Y*nw+X];cnt.set(k,(cnt.get(k)||0)+1);}for(let Y=1;Y<nh-1;Y++)for(const X of [0,nw-1]){bc++;const k=idx[Y*nw+X];cnt.set(k,(cnt.get(k)||0)+1);}
+    let top=-1,tc=0;cnt.forEach((c,k)=>{if(c>tc){tc=c;top=k;}});
+    if(top>=0&&tc>=bc*0.6){const st=[];for(let X=0;X<nw;X++){st.push([X,0],[X,nh-1]);}for(let Y=0;Y<nh;Y++){st.push([0,Y],[nw-1,Y]);}
+      while(st.length){const [X,Y]=st.pop();if(X<0||Y<0||X>=nw||Y>=nh)continue;const j=Y*nw+X;if(idx[j]!==top)continue;idx[j]=-1;bgRemoved=true;st.push([X+1,Y],[X-1,Y],[X,Y+1],[X,Y-1]);}}}
+  const lossy=isPixel&&exact.size>pal.length*3;
+  return {colors,scale,nw,nh,isPixel,own,w,h,cells,idx,pal,lossy,gridFit,bgRemoved};
 }
 function showImgInfo(){
   const el=$('#img-info');el.innerHTML='';const v=document.createElement('div');v.className='verdict';
   v.textContent=imgInfo.isPixel?'이미 도트 그림이에요':'일반 사진·그림이에요';v.style.color=imgInfo.isPixel?'var(--good)':'var(--mute)';
   const p=document.createElement('div');p.style.color='var(--mute)';
-  p.textContent=imgInfo.isPixel?`픽셀 배율 ×${imgInfo.scale}, 원래 ${imgInfo.nw}×${imgInfo.nh}, ${imgInfo.colors}색. "바로 변환"하면 원래 픽셀 그대로 가져와요.`:`색 ${imgInfo.colors>=5000?'5000개 이상':imgInfo.colors+'개'}. 도트로 바꿔 그려요.`;
+  p.textContent=imgInfo.isPixel?`픽셀 배율 ×${imgInfo.scale}, 원래 ${imgInfo.nw}×${imgInfo.nh}, ${imgInfo.colors}색.${imgInfo.lossy?' JPG 압축 잡음은 걸러서':''}${imgInfo.bgRemoved?' 단색 배경은 투명으로 바꿔서':''} "바로 변환"하면 원래 픽셀 그대로 가져와요.`:`색 ${imgInfo.colors>=5000?'5000개 이상':imgInfo.colors+'개'}. 도트로 바꿔 그려요.`;
   el.append(v,p);$('#img-res').hidden=false;
   $('#img-pal').options[1].disabled=false;$('#img-pal').value=imgInfo.isPixel&&imgInfo.own.length?'own':'cur';
 }
@@ -844,8 +868,10 @@ function photoPalette(k){const {width:w,height:h,data}=PX.shrink(imgData,160);co
   for(let y=Math.floor(b*h);y<d*h;y++)for(let x=Math.floor(a*w);x<c*w;x++){const o=(y*w+x)*4;if(data[o+3]>127&&(x+y)%2===0)pts.push([data[o],data[o+1],data[o+2]]);}
   const cl=PX.kmeans(pts,k,12).map(q=>q.c.map(v=>Math.round(Math.max(0,Math.min(255,v)))));
   cl.sort((p,q)=>lum(p)-lum(q));const dk=cl[0].map(v=>Math.round(v*.45));return [rgb2hex(dk)].concat(cl.map(rgb2hex));}
-function pixelArtImport(n){const {width:w,height:h,data}=imgData,s=imgInfo.scale,f=blank(n),ox=Math.floor((n-imgInfo.nw)/2),oy=Math.floor((n-imgInfo.nh)/2),cols=colorsRGB();
-  for(let y=0;y<imgInfo.nh;y++)for(let x=0;x<imgInfo.nw;x++){const X=x+ox,Y=y+oy;if(X<0||Y<0||X>=n||Y>=n)continue;const sx=Math.min(w-1,x*s+(s>>1)),sy=Math.min(h-1,y*s+(s>>1)),i=(sy*w+sx)*4;if(data[i+3]<128)continue;f[Y*n+X]=nearest([data[i],data[i+1],data[i+2]],cols);}
+function pixelArtImport(n){const f=blank(n),cols=colorsRGB(),ox=Math.floor((n-imgInfo.nw)/2),oy=Math.floor((n-imgInfo.nh)/2);
+  for(let y=0;y<imgInfo.nh;y++)for(let x=0;x<imgInfo.nw;x++){const X=x+ox,Y=y+oy;if(X<0||Y<0||X>=n||Y>=n)continue;const j=y*imgInfo.nw+x;if(imgInfo.idx[j]<0)continue;
+    // with the own-palette option the merged colours are the palette; otherwise each block's own (median) colour finds its nearest palette colour
+    f[Y*n+X]=nearest(S.palKey==='custom'?imgInfo.pal[imgInfo.idx[j]]:imgInfo.cells[j],cols);}
   return f;}
 function lightestIdx(){const c=colorsRGB();let b=0;c.forEach((v,i)=>{if(lum(v)>lum(c[b]))b=i;});return b;}
 /* local conversion of the boxed subject → one clean frame */
