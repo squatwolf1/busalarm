@@ -429,15 +429,22 @@ PX.convert=function(img,n,palette,opt={}){
     const gray=(r+g+b)/3;r=Math.max(0,Math.min(255,gray+(r-gray)*sat));g=Math.max(0,Math.min(255,gray+(g-gray)*sat));b=Math.max(0,Math.min(255,gray+(b-gray)*sat));P[i]=lab(r,g,b);if(((x+y)&1)===0)sample.push(P[i]);}
   const cl=kmeans(sample,K,15);
   if(cl.length>1){const Ls=cl.map(c=>c.c[0]),lo=Math.min(...Ls),hi=Math.max(...Ls),mid=(lo+hi)/2;cl.forEach(c=>{c.c[0]=mid+(c.c[0]-mid)*1.15;});}
-  const map=cl.map(c=>{let bi=0,bd=Infinity;palLab.forEach((p,i)=>{const v=(p[0]-c.c[0])**2*1.2+(p[1]-c.c[1])**2+(p[2]-c.c[2])**2;if(v<bd){bd=v;bi=i;}});return bi;});
+  // hue matters more than exact lightness in pixel art: a shaded yellow should become a darker yellow/orange, not brown or grey
+  const LW=opt.lightWeight??1.2,CW=opt.chromaWeight??1;
+  const map=cl.map(c=>{const cC=Math.hypot(c.c[1],c.c[2]);let bi=0,bd=Infinity;palLab.forEach((p,i)=>{const pC=Math.hypot(p[1],p[2]);
+    let v=(p[0]-c.c[0])**2*LW+((p[1]-c.c[1])**2+(p[2]-c.c[2])**2)*CW;
+    if(cC>18&&pC<8)v*=1.6; // a coloured area should not turn grey
+    if(v<bd){bd=v;bi=i;}});return bi;});
   const nearestC=p=>{let bi=0,bd=Infinity;for(let j=0;j<cl.length;j++){const v=d2(p,cl[j].c);if(v<bd){bd=v;bi=j;}}return bi;};
   const fr=new Uint8Array(n*n).fill(T);
   for(let Y=0;Y<th;Y++)for(let X=0;X<tw;X++){
     const x0=bb.x0+Math.floor(X/tw*bw),x1=bb.x0+Math.max(Math.floor(X/tw*bw)+1,Math.floor((X+1)/tw*bw)),y0=bb.y0+Math.floor(Y/th*bh),y1=bb.y0+Math.max(Math.floor(Y/th*bh)+1,Math.floor((Y+1)/th*bh));
-    const votes=new Float32Array(cl.length);let c=0,tot=0;
+    const votes=new Float32Array(cl.length);let c=0,tot=0,sumL=0,cntL=0;const cellPts=[];
     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){tot++;const i=y*w+x;if(!mask[i])continue;c++;
       // centre of the cell counts double so thin features survive
-      const wgt=(Math.abs(x-(x0+x1-1)/2)<=(x1-x0)/4&&Math.abs(y-(y0+y1-1)/2)<=(y1-y0)/4)?2:1;votes[nearestC(P[i])]+=wgt;}
+      const wgt=(Math.abs(x-(x0+x1-1)/2)<=(x1-x0)/4&&Math.abs(y-(y0+y1-1)/2)<=(y1-y0)/4)?2:1;const k=nearestC(P[i]);votes[k]+=wgt;sumL+=P[i][0];cntL++;cellPts.push([k,P[i][0],wgt]);}
+    // second pass: small but strong-contrast details (an eye, a highlight) win over a slightly bigger plain area
+    if(cntL){const mL=sumL/cntL;for(const [k,L,wg] of cellPts){const dev=Math.abs(L-mL);if(dev>22)votes[k]+=wg*(dev/22)*1.2;}}
     if(!c||c/tot<0.45)continue;
     let bi=0;for(let j=1;j<votes.length;j++)if(votes[j]>votes[bi])bi=j;
     fr[(Y+oy)*n+(X+ox)]=map[bi];}
