@@ -1,18 +1,19 @@
 name: APK 빌드
 
+# 빌드는 직접 요청할 때만 돈다 (Actions 탭의 Run workflow, 또는 클로드에게 "빌드해줘").
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write  # main 푸시 때 릴리스 올리기
+      contents: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: 빌드 번호
+        run: echo "BUILD=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
         with:
@@ -23,24 +24,15 @@ jobs:
 
       - name: APK 빌드
         env:
-          BUILD_NUMBER: ${{ github.run_number }}
+          BUILD_NUMBER: ${{ env.BUILD }}
         run: |
           ./gradlew --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk busalarm.apk
-
-      # PR·수동 실행 빌드는 Actions 산출물로 3일만 보관한다.
-      - uses: actions/upload-artifact@v4
-        if: github.event_name != 'push'
-        with:
-          name: busalarm-apk-${{ github.sha }}
-          path: busalarm.apk
-          retention-days: 3
+          cp app/build/outputs/apk/release/app-release.apk dotgongbang.apk
 
       - name: 릴리스 올리기
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: 빌드 ${{ github.run_number }}
+          tag_name: build-${{ env.BUILD }}
+          name: 빌드 ${{ env.BUILD }}
           make_latest: true
-          files: busalarm.apk
+          files: dotgongbang.apk

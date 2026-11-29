@@ -1,30 +1,29 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val buildNumber = (System.getenv("BUILD_NUMBER") ?: "1").toInt()
 
 android {
-    namespace = "com.squatwolf.busalarm"
+    namespace = "com.squatwolf.dotgongbang"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.squatwolf.busalarm"
-        minSdk = 26
+        applicationId = "com.squatwolf.dotgongbang"
+        minSdk = 29
         targetSdk = 35
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
     }
 
-    // 개인용 앱이라 서명 키를 저장소에 둔다. 빌드마다 같은 키라서 지우지 않고 덮어 설치된다.
+    // 개인용 앱이라 서명 키를 저장소에 둔다. 키가 같아야 덮어 설치된다.
     signingConfigs {
         create("app") {
             storeFile = file("signing.keystore")
-            storePassword = "gagyebu123"
-            keyAlias = "gagyebu"
-            keyPassword = "gagyebu123"
+            storePassword = "dotgongbang123"
+            keyAlias = "dotgongbang"
+            keyPassword = "dotgongbang123"
         }
     }
 
@@ -45,16 +44,10 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-    buildFeatures {
-        compose = true
-    }
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2025.05.01"))
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-core")
-    implementation("androidx.activity:activity-compose:1.10.1")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
+    implementation("androidx.core:core-ktx:1.16.0")
+    implementation("androidx.activity:activity-ktx:1.10.1")
+    implementation("androidx.webkit:webkit:1.13.0")
 }
