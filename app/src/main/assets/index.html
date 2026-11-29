@@ -116,6 +116,11 @@ textarea,input[type=text]{background:var(--panel2);border:0;border-radius:2px;pa
 .imgcheck img,.imgcheck canvas{width:110px;height:110px;object-fit:contain;image-rendering:pixelated;background:var(--panel2);flex:none}
 .imgcheck div{min-width:0;font-size:13px}
 .verdict{font-weight:700;font-size:15px}
+.ph-wrap{display:flex;flex-direction:column;gap:6px}
+#ph-cv{width:100%;max-height:52vh;object-fit:contain;touch-action:none;cursor:crosshair;background:var(--panel2);border-radius:2px}
+.ph-cap{font-size:12px;color:var(--accent);font-weight:600}
+.say{display:flex;gap:6px}.say input{flex:1;min-width:0}
+.two{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 .gif-out{display:flex;justify-content:center;background:repeating-conic-gradient(#2c2539 0 25%,#241f30 0 50%) 0 0/16px 16px;padding:12px}
 .gif-out img{max-width:100%;image-rendering:pixelated}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;font-weight:600;z-index:40;border-radius:2px;max-width:calc(100% - 32px)}
@@ -131,7 +136,7 @@ textarea,input[type=text]{background:var(--panel2);border:0;border-radius:2px;pa
   </div>
   <div class="acts">
     <button class="btn primary" id="b-ai" type="button"><svg viewBox="0 0 8 8" data-icon="spark"></svg>AI로 그리기</button>
-    <button class="btn" id="b-img" type="button"><svg viewBox="0 0 8 8" data-icon="photo"></svg>사진→도트</button>
+    <button class="btn" id="b-img" type="button"><svg viewBox="0 0 8 8" data-icon="photo"></svg>사진으로 GIF</button>
     <button class="btn" id="b-check" type="button"><svg viewBox="0 0 8 8" data-icon="check"></svg>도트 판정</button>
     <button class="btn" id="b-gif" type="button"><svg viewBox="0 0 8 8" data-icon="save"></svg>GIF 저장</button>
   </div>
@@ -210,16 +215,25 @@ textarea,input[type=text]{background:var(--panel2);border:0;border-radius:2px;pa
 
 <!-- Image import -->
 <section class="sheet" id="sh-img" hidden aria-labelledby="img-t">
-  <h3 id="img-t">사진·그림 → 도트 <button class="x" data-close type="button" aria-label="닫기">×</button></h3>
-  <p>사진이나 그림을 고르면 진짜 도트인지 먼저 판정하고, 도트가 아니면 지금 팔레트로 변환해요.</p>
+  <h3 id="img-t">사진으로 GIF <button class="x" data-close type="button" aria-label="닫기">×</button></h3>
+  <p>사진을 고르고 그릴 물체를 손가락으로 네모 쳐 주세요. 설명을 적거나 말하면 그 물체를 움직이는 도트 GIF로 그려요.</p>
   <input type="file" id="img-file" accept="image/*">
-  <div class="imgcheck" id="img-res" hidden><canvas id="img-prev" width="110" height="110"></canvas><div id="img-info"></div></div>
-  <div class="two">
-    <label class="field"><span>변환 크기</span><select id="img-size"><option value="16">16×16</option><option value="24">24×24</option><option value="32" selected>32×32</option><option value="48">48×48</option><option value="64">64×64</option></select></label>
-    <label class="field"><span>색</span><select id="img-pal"><option value="cur">지금 팔레트</option><option value="own">이미지 색으로 팔레트 만들기</option></select></label>
+  <div class="ph-wrap" id="ph-wrap" hidden>
+    <canvas id="ph-cv" aria-label="사진. 끌어서 물체를 네모로 고르세요"></canvas>
+    <div class="ph-cap" id="ph-cap">끌어서 물체를 네모로 고르세요</div>
   </div>
-  <div class="row"><label class="inl"><input type="checkbox" id="img-bg" checked> 배경 지우기</label><label class="inl"><input type="checkbox" id="img-outline" checked> 외곽선</label><label class="inl"><input type="checkbox" id="img-clean" checked> 잡티 제거</label></div>
-  <div class="row"><button class="btn primary" id="img-go" type="button" disabled>새 프레임으로 넣기</button></div>
+  <div class="imgcheck" id="img-res" hidden><div id="img-info"></div></div>
+  <label class="field"><span>설명 (무엇인지, 어떻게 움직일지)</span>
+    <span class="say"><input type="text" id="ph-desc" placeholder="예: 치즈 고양이, 꼬리를 살랑살랑 흔들어"><button class="btn ghost" id="ph-mic" type="button" hidden aria-label="말로 설명하기">말하기</button></span></label>
+  <div class="two">
+    <label class="field"><span>움직임</span><select id="ph-move"><option value="auto">자동 (설명대로)</option><option value="breathe">숨쉬기</option><option value="bounce">통통 튀기</option><option value="sway">살랑 흔들기</option><option value="sparkle">반짝이기</option><option value="none">정지</option></select></label>
+    <label class="field"><span>프레임</span><select id="ph-frames"><option value="4" selected>4장</option><option value="6">6장</option><option value="8">8장</option></select></label>
+    <label class="field"><span>크기</span><select id="img-size"><option value="24">24×24</option><option value="32" selected>32×32</option><option value="48">48×48</option><option value="64">64×64</option></select></label>
+    <label class="field"><span>색</span><select id="img-pal"><option value="cur">지금 팔레트</option><option value="own">사진 색으로 팔레트 만들기</option></select></label>
+  </div>
+  <div class="status" id="ph-status" role="status"></div>
+  <div class="row"><button class="btn primary" id="ph-ai" type="button" disabled>AI가 보고 그리기</button><button class="btn" id="img-go" type="button" disabled>바로 변환</button><button class="btn ghost" id="ph-stop" type="button" hidden>멈추기</button></div>
+  <p id="ph-note"></p>
 </section>
 
 <!-- Check -->
@@ -257,6 +271,218 @@ textarea,input[type=text]{background:var(--panel2);border:0;border-radius:2px;pa
 
 <div class="toast" id="toast" hidden role="status"></div>
 
+<script>
+/* ==== photo → pixel sprite (pure functions, no DOM) ==== */
+const PX={};
+(function(){
+const T=255;
+function srgb2lin(c){c/=255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
+const LIN=new Float32Array(256);for(let i=0;i<256;i++)LIN[i]=srgb2lin(i);
+function lab(r,g,b){const R=LIN[r|0],G=LIN[g|0],B=LIN[b|0];
+  let x=(R*0.4124+G*0.3576+B*0.1805)/0.95047,y=(R*0.2126+G*0.7152+B*0.0722),z=(R*0.0193+G*0.1192+B*0.9505)/1.08883;
+  const f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;x=f(x);y=f(y);z=f(z);return [116*y-16,500*(x-y),200*(y-z)];}
+PX.lab=lab;
+const d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+
+/* resize RGBA to fit max side (area average) */
+function shrink(img,max){const {width:w,height:h,data}=img;const k=Math.min(1,max/Math.max(w,h));if(k===1)return img;
+  const W=Math.max(1,Math.round(w*k)),H=Math.max(1,Math.round(h*k)),out=new Uint8ClampedArray(W*H*4);
+  for(let Y=0;Y<H;Y++){const y0=Math.floor(Y/H*h),y1=Math.max(y0+1,Math.floor((Y+1)/H*h));
+    for(let X=0;X<W;X++){const x0=Math.floor(X/W*w),x1=Math.max(x0+1,Math.floor((X+1)/W*w));let r=0,g=0,b=0,a=0,c=0;
+      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*w+x)*4;r+=data[i];g+=data[i+1];b+=data[i+2];a+=data[i+3];c++;}
+      const o=(Y*W+X)*4;out[o]=r/c;out[o+1]=g/c;out[o+2]=b/c;out[o+3]=a/c;}}
+  return {width:W,height:H,data:out};}
+PX.shrink=shrink;
+
+function kmeans(pts,k,iters=12,seed=7){ // pts: array of [l,a,b]
+  if(!pts.length)return [];k=Math.min(k,pts.length);let s=seed;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const C=[pts[Math.floor(rnd()*pts.length)].slice()];
+  const D=new Float64Array(pts.length).fill(Infinity);
+  while(C.length<k){let sum=0;for(let i=0;i<pts.length;i++){const v=d2(pts[i],C[C.length-1]);if(v<D[i])D[i]=v;sum+=D[i];}
+    if(sum===0)break;let t=rnd()*sum;let j=0;for(;j<pts.length-1;j++){t-=D[j];if(t<=0)break;}C.push(pts[j].slice());}
+  const as=new Int32Array(pts.length);
+  for(let it=0;it<iters;it++){const S=C.map(()=>[0,0,0,0]);
+    for(let i=0;i<pts.length;i++){let bi=0,bd=Infinity;for(let c=0;c<C.length;c++){const v=d2(pts[i],C[c]);if(v<bd){bd=v;bi=c;}}as[i]=bi;const q=S[bi];q[0]+=pts[i][0];q[1]+=pts[i][1];q[2]+=pts[i][2];q[3]++;}
+    C.forEach((c,i)=>{const q=S[i];if(q[3]){c[0]=q[0]/q[3];c[1]=q[1]/q[3];c[2]=q[2]/q[3];}});}
+  const cnt=C.map(()=>0);for(let i=0;i<pts.length;i++)cnt[as[i]]++;
+  return C.map((c,i)=>({c,n:cnt[i]}));}
+PX.kmeans=kmeans;
+
+/* subject mask: 1=subject. Uses border colour model + centre prior + Otsu + largest blob. */
+/* box mode (GrabCut-like): outside the box is background for sure; colours seen there pull pixels inside the box to background */
+function boxMask(img,hint){
+  const {width:w,height:h,data}=img,N=w*h,L=new Array(N);
+  for(let i=0;i<N;i++){const o=i*4;L[i]=lab(data[o],data[o+1],data[o+2]);}
+  const X0=Math.floor(hint[0]*w),Y0=Math.floor(hint[1]*h),X1=Math.ceil(hint[2]*w),Y1=Math.ceil(hint[3]*h);
+  const inBox=(x,y)=>x>=X0&&x<X1&&y>=Y0&&y<Y1;
+  const out=[],core=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!inBox(x,y)){if((x+y)%2===0)out.push(L[i]);}
+    else{const u=(x-X0)/(X1-X0),v=(y-Y0)/(Y1-Y0);if(u>.25&&u<.75&&v>.25&&v<.75&&(x+y)%2===0)core.push(L[i]);}}
+  // a thin ring just inside the box edge is mostly background too
+  const ring=[];const rw=Math.max(2,Math.round(Math.min(X1-X0,Y1-Y0)*0.04));
+  for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){if(x<X0+rw||x>=X1-rw||y<Y0+rw||y>=Y1-rw)if((x+y)%2===0)ring.push(L[y*w+x]);}
+  let B=kmeans(out.concat(ring),10,10,3).map(c=>c.c);
+  let m=new Uint8Array(N);for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++)m[y*w+x]=1;
+  let F=kmeans(core.length?core:[L[((Y0+Y1)>>1)*w+((X0+X1)>>1)]],8,10,9).map(c=>c.c);
+  const E=new Float32Array(N);
+  for(let it=0;it<5;it++){
+    for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){const i=y*w+x;let df=Infinity,db=Infinity;for(const c of F){const v=d2(L[i],c);if(v<df)df=v;}for(const c of B){const v=d2(L[i],c);if(v<db)db=v;}
+      const u=(x-X0)/(X1-X0)-.5,v=(y-Y0)/(Y1-Y0)-.5;E[i]=Math.sqrt(db)-Math.sqrt(df)+ (0.5-Math.hypot(u,v))*6;}
+    const o=new Uint8Array(N);
+    for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){let s=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(!inBox(xx,yy))s-=4;else s+=E[yy*w+xx];}o[y*w+x]=s>0?1:0;}
+    m=o;const fg=[],bgIn=[];for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){if((x+y)%2)continue;(m[y*w+x]?fg:bgIn).push(L[y*w+x]);}
+    if(fg.length<10)break;F=kmeans(fg,8,8,13+it).map(c=>c.c);B=kmeans(out.concat(bgIn),12,8,17+it).map(c=>c.c);}
+  m=morph(m,w,h,2,'close');m=morph(m,w,h,1,'open');m=keepBlobs(m,w,h,hint);m=fillHoles(m,w,h);
+  let area=0;for(let i=0;i<N;i++)area+=m[i];
+  return {mask:m,mode:'box-seg',area:area/((X1-X0)*(Y1-Y0))};
+}
+function subjectMask(img,hint){
+  if(hint&&(hint[2]-hint[0])*(hint[3]-hint[1])<0.9)return boxMask(img,hint);
+  const {width:w,height:h,data}=img,N=w*h,L=new Array(N);
+  for(let i=0;i<N;i++){const o=i*4;L[i]=lab(data[o],data[o+1],data[o+2]);}
+  // pixels with real transparency: use alpha directly
+  let transp=0;for(let i=0;i<N;i++)if(data[i*4+3]<128)transp++;
+  if(transp>N*0.05){const m=new Uint8Array(N);for(let i=0;i<N;i++)m[i]=data[i*4+3]>=128?1:0;return {mask:m,mode:'alpha'};}
+  const bw=Math.max(2,Math.round(Math.min(w,h)*0.05)),border=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(x<bw||y<bw||x>=w-bw||y>=h-bw)if(((x*7+y*13)%3)===0)border.push(L[y*w+x]);}
+  const bg=kmeans(border,6,10).filter(c=>c.n>border.length*0.04).map(c=>c.c);
+  const score=new Float32Array(N);let mx=0;
+  const cx=hint?(hint[0]+hint[2])/2*w:w/2,cy=hint?(hint[1]+hint[3])/2*h:h/2,rx=hint?Math.max(.1,(hint[2]-hint[0]))*w*.75:w*.6,ry=hint?Math.max(.1,(hint[3]-hint[1]))*h*.75:h*.6;
+  for(let i=0;i<N;i++){let m=Infinity;for(const c of bg){const v=d2(L[i],c);if(v<m)m=v;}
+    const x=i%w,y=(i/w)|0,r=((x-cx)/rx)**2+((y-cy)/ry)**2;const prior=hint?(r<=1?1:Math.max(0,1-(Math.sqrt(r)-1)*1.5)):1/(1+0.6*r);
+    score[i]=Math.sqrt(m)*prior;if(score[i]>mx)mx=score[i];}
+  // Otsu
+  const H=new Float64Array(256);for(let i=0;i<N;i++)H[Math.min(255,Math.floor(score[i]/mx*255))]++;
+  let sum=0;for(let i=0;i<256;i++)sum+=i*H[i];let sB=0,wB=0,best=0,th=40;
+  for(let t=0;t<256;t++){wB+=H[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*H[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;th=t;}}
+  let m=new Uint8Array(N);for(let i=0;i<N;i++)m[i]=score[i]/mx*255>th?1:0;
+  // close-up check: if the background colours also explain most of the picture's centre, the subject fills the frame
+  let cin=0,ctot=0;for(let y=Math.floor(h*.3);y<h*.7;y++)for(let x=Math.floor(w*.3);x<w*.7;x++){ctot++;cin+=m[y*w+x];}
+  if(!hint&&cin/ctot<0.45)return {mask:null,mode:'closeup',area:1};
+  const m0=m.slice();let a0=0;for(let i=0;i<N;i++)a0+=m0[i];
+  m=refine(m,L,w,h,bg,score,mx,th);
+  let a1=0;for(let i=0;i<N;i++)a1+=m[i];if(a1<a0*0.5)m=m0;
+  m=morph(m,w,h,2,'close');m=morph(m,w,h,1,'open');
+  m=keepBlobs(m,w,h,hint);m=fillHoles(m,w,h);
+  let area=0;for(let i=0;i<N;i++)area+=m[i];
+  // touching three or more image edges broadly also means a close-up
+  const edge=(fn,len)=>{let c=0;for(let t=0;t<len;t++)c+=fn(t);return c/len>0.3;};
+  const sides=[edge(t=>m[t],w),edge(t=>m[(h-1)*w+t],w),edge(t=>m[t*w],h),edge(t=>m[t*w+w-1],h)].filter(Boolean).length;
+  if(!hint&&sides>=3)return {mask:null,mode:'closeup',area:1};
+  return {mask:m,mode:'seg',area:area/N};
+}
+/* GrabCut-like: alternate colour models of subject and background, with a centre prior and a 3x3 vote */
+function refine(m,L,w,h,borderBg,score,mx,th){
+  const N=w*h;
+  for(let it=0;it<4;it++){
+    const fgP=[],bgP=[];for(let i=0;i<N;i+=2){(m[i]?fgP:bgP).push(L[i]);}
+    if(fgP.length<20||bgP.length<20)break;
+    const F=kmeans(fgP,6,8,11+it).map(c=>c.c),B=kmeans(bgP,8,8,5+it).map(c=>c.c).concat(borderBg);
+    const e=new Float32Array(N);
+    for(let i=0;i<N;i++){let df=Infinity,db=Infinity;for(const c of F){const v=d2(L[i],c);if(v<df)df=v;}for(const c of B){const v=d2(L[i],c);if(v<db)db=v;}
+      // energy >0 → subject. include the original saliency as a weak prior
+      e[i]=Math.sqrt(db)-Math.sqrt(df)+ (score[i]/mx*255-th)*0.06;}
+    const o=new Uint8Array(N);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;s+=e[Y*w+X];}o[y*w+x]=s>0?1:0;}
+    m=o;}
+  return m;}
+function morph(m,w,h,r,op){const er=(src)=>{const o=new Uint8Array(src.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=1;for(let dy=-r;dy<=r&&v;dy++)for(let dx=-r;dx<=r;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h||!src[Y*w+X]){v=0;break;}}o[y*w+x]=v;}return o;};
+  const di=(src)=>{const o=new Uint8Array(src.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let dy=-r;dy<=r&&!v;dy++)for(let dx=-r;dx<=r;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<w&&Y<h&&src[Y*w+X]){v=1;break;}}o[y*w+x]=v;}return o;};
+  return op==='open'?di(er(m)):er(di(m));}
+function label(m,w,h,val){const lab=new Int32Array(w*h).fill(-1),sizes=[],boxes=[];let id=0;
+  for(let i=0;i<w*h;i++){if(m[i]!==val||lab[i]>=0)continue;const st=[i];lab[i]=id;let n=0,x0=w,y0=h,x1=0,y1=0,touch=false;
+    while(st.length){const j=st.pop();n++;const x=j%w,y=(j/w)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(!x||!y||x===w-1||y===h-1)touch=true;
+      for(const k of [j-1,j+1,j-w,j+w]){if(k<0||k>=w*h)continue;if((k===j-1&&x===0)||(k===j+1&&x===w-1))continue;if(m[k]===val&&lab[k]<0){lab[k]=id;st.push(k);}}}
+    sizes.push(n);boxes.push({x0,y0,x1,y1,touch});id++;}
+  return {lab,sizes,boxes};}
+function keepBlobs(m,w,h,hint){const {lab,sizes,boxes}=label(m,w,h,1);if(!sizes.length)return m;
+  const cx=hint?(hint[0]+hint[2])/2*w:w/2,cy=hint?(hint[1]+hint[3])/2*h:h/2;
+  // rank by size, penalise far-from-centre blobs
+  const sc=sizes.map((s,i)=>{const b=boxes[i],bx=(b.x0+b.x1)/2,by=(b.y0+b.y1)/2;const dd=Math.hypot((bx-cx)/w,(by-cy)/h);return s*(1-Math.min(.8,dd));});
+  const best=sc.indexOf(Math.max(...sc));const keep=new Set([best]);
+  sizes.forEach((s,i)=>{if(s>sizes[best]*0.25){const a=boxes[i],b=boxes[best];const gap=Math.max(0,a.x0-b.x1,b.x0-a.x1,a.y0-b.y1,b.y0-a.y1);if(gap<Math.max(w,h)*0.04)keep.add(i);}});
+  const o=new Uint8Array(w*h);for(let i=0;i<w*h;i++)if(keep.has(lab[i]))o[i]=1;return o;}
+function fillHoles(m,w,h){const {lab,boxes}=label(m,w,h,0);const o=m.slice();for(let i=0;i<w*h;i++)if(!m[i]&&!boxes[lab[i]].touch)o[i]=1;return o;}
+PX.subjectMask=subjectMask;
+
+function bbox(m,w,h){let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(m[y*w+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}return x1<0?null:{x0,y0,x1,y1};}
+
+/* main: img {width,height,data RGBA} → {frame:Uint8Array(n*n), info} using palette colours [[r,g,b]] */
+PX.convert=function(img,n,palette,opt={}){
+  const work=shrink(img,opt.work||200);const {width:w,height:h,data}=work;
+  let mask,mode='full',area=1;
+  if(opt.removeBg!==false){const r=subjectMask(work,opt.hint);area=r.area??1;mode=r.mode;mask=r.mask;
+    if(!r.mask||(r.mode==='seg'&&(area<0.04||area>0.92))||(r.mode==='box-seg'&&area<0.08)){mask=null;mode=r.mode==='closeup'?'closeup':'full';}}
+  if(!mask){mask=new Uint8Array(w*h);if(opt.hint){const[a,b,c,d]=opt.hint;for(let y=Math.floor(b*h);y<Math.ceil(d*h);y++)for(let x=Math.floor(a*w);x<Math.ceil(c*w);x++)mask[y*w+x]=1;mode='box';}else{mask.fill(1);}}
+  if(mode==='closeup'||mode==='full'){const sq=Math.min(w,h);const x0=Math.floor((w-sq)/2),y0=Math.floor((h-sq)/2);mask.fill(0);for(let y=y0;y<y0+sq;y++)for(let x=x0;x<x0+sq;x++)mask[y*w+x]=1;}
+  let bb=bbox(mask,w,h)||{x0:0,y0:0,x1:w-1,y1:h-1};
+  if(opt.hint&&mode!=='alpha'){const[a,b,c,d]=opt.hint;bb={x0:Math.max(bb.x0,Math.floor(a*w)),y0:Math.max(bb.y0,Math.floor(b*h)),x1:Math.min(bb.x1,Math.ceil(c*w)-1),y1:Math.min(bb.y1,Math.ceil(d*h)-1)};if(bb.x1<=bb.x0||bb.y1<=bb.y0)bb={x0:Math.floor(a*w),y0:Math.floor(b*h),x1:Math.ceil(c*w)-1,y1:Math.ceil(d*h)-1};}
+  const bw=bb.x1-bb.x0+1,bh=bb.y1-bb.y0+1;
+  const inner=n-4,k=inner/Math.max(bw,bh),tw=Math.max(1,Math.round(bw*k)),th=Math.max(1,Math.round(bh*k));
+  const ox=Math.floor((n-tw)/2),oy=n-2-th; // sit on the ground line, 1px margin for the outline
+    const sat=opt.saturate??1.25;
+  const palLab=palette.map(c=>lab(c[0],c[1],c[2]));
+  const K=Math.min(opt.colors||10,palette.length);
+  // Lab of every subject pixel inside the box (saturation boosted)
+  const P=new Array(w*h);const sample=[];
+  for(let y=bb.y0;y<=bb.y1;y++)for(let x=bb.x0;x<=bb.x1;x++){const i=y*w+x;if(!mask[i])continue;const o=i*4;let r=data[o],g=data[o+1],b=data[o+2];
+    const gray=(r+g+b)/3;r=Math.max(0,Math.min(255,gray+(r-gray)*sat));g=Math.max(0,Math.min(255,gray+(g-gray)*sat));b=Math.max(0,Math.min(255,gray+(b-gray)*sat));P[i]=lab(r,g,b);if(((x+y)&1)===0)sample.push(P[i]);}
+  const cl=kmeans(sample,K,15);
+  if(cl.length>1){const Ls=cl.map(c=>c.c[0]),lo=Math.min(...Ls),hi=Math.max(...Ls),mid=(lo+hi)/2;cl.forEach(c=>{c.c[0]=mid+(c.c[0]-mid)*1.15;});}
+  const map=cl.map(c=>{let bi=0,bd=Infinity;palLab.forEach((p,i)=>{const v=(p[0]-c.c[0])**2*1.2+(p[1]-c.c[1])**2+(p[2]-c.c[2])**2;if(v<bd){bd=v;bi=i;}});return bi;});
+  const nearestC=p=>{let bi=0,bd=Infinity;for(let j=0;j<cl.length;j++){const v=d2(p,cl[j].c);if(v<bd){bd=v;bi=j;}}return bi;};
+  const fr=new Uint8Array(n*n).fill(T);
+  for(let Y=0;Y<th;Y++)for(let X=0;X<tw;X++){
+    const x0=bb.x0+Math.floor(X/tw*bw),x1=bb.x0+Math.max(Math.floor(X/tw*bw)+1,Math.floor((X+1)/tw*bw)),y0=bb.y0+Math.floor(Y/th*bh),y1=bb.y0+Math.max(Math.floor(Y/th*bh)+1,Math.floor((Y+1)/th*bh));
+    const votes=new Float32Array(cl.length);let c=0,tot=0;
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){tot++;const i=y*w+x;if(!mask[i])continue;c++;
+      // centre of the cell counts double so thin features survive
+      const wgt=(Math.abs(x-(x0+x1-1)/2)<=(x1-x0)/4&&Math.abs(y-(y0+y1-1)/2)<=(y1-y0)/4)?2:1;votes[nearestC(P[i])]+=wgt;}
+    if(!c||c/tot<0.45)continue;
+    let bi=0;for(let j=1;j<votes.length;j++)if(votes[j]>votes[bi])bi=j;
+    fr[(Y+oy)*n+(X+ox)]=map[bi];}
+  return {frame:fr,info:{mode,area,bbox:[bb.x0/w,bb.y0/h,(bb.x1+1)/w,(bb.y1+1)/h],clusters:cl.length}};
+};
+
+/* --- cleanup on palette-index frames --- */
+PX.despeckle=function(f,n){const g=f.slice();const at=(x,y)=>(x<0||y<0||x>=n||y>=n)?T:f[y*n+x];
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=f[y*n+x];const nb=[at(x-1,y-1),at(x,y-1),at(x+1,y-1),at(x-1,y),at(x+1,y),at(x-1,y+1),at(x,y+1),at(x+1,y+1)];
+    if(nb.includes(v))continue;const cnt=new Map();nb.forEach(c=>cnt.set(c,(cnt.get(c)||0)+1));let best=v,bc=0;cnt.forEach((c,k)=>{if(c>bc){bc=c;best=k;}});
+    if(v===T){if(bc>=6&&best!==T)g[y*n+x]=best;}else g[y*n+x]=best;}
+  return g;};
+/* fold 1-2 pixel colour patches into the neighbouring colour they touch most (keeps outline/transparent untouched) */
+PX.mergeTiny=function(f,n,keep){const g=f.slice();const seen=new Uint8Array(n*n);
+  for(let i=0;i<n*n;i++){if(g[i]===T||seen[i])continue;const reg=[i],st=[i];seen[i]=1;
+    while(st.length){const j=st.pop();const x=j%n;for(const k of [x>0?j-1:-1,x<n-1?j+1:-1,j-n,j+n]){if(k<0||k>=n*n||seen[k]||g[k]!==g[j])continue;seen[k]=1;st.push(k);reg.push(k);}}
+    if(reg.length>2||g[i]===keep)continue;const cnt=new Map();
+    reg.forEach(j=>{const x=j%n;for(const k of [x>0?j-1:-1,x<n-1?j+1:-1,j-n,j+n]){if(k<0||k>=n*n)continue;const v=g[k];if(v===T||v===g[i]||v===keep)continue;cnt.set(v,(cnt.get(v)||0)+1);}});
+    let best=-1,bc=0;cnt.forEach((c,v)=>{if(c>bc){bc=c;best=v;}});if(best>=0)reg.forEach(j=>g[j]=best);}
+  return g;};
+PX.outline=function(f,n,col){const g=f.slice();for(let y=0;y<n;y++)for(let x=0;x<n;x++){if(f[y*n+x]!==T)continue;
+  if([[x,y-1],[x-1,y],[x+1,y],[x,y+1]].some(([a,b])=>a>=0&&b>=0&&a<n&&b<n&&f[b*n+a]!==T&&f[b*n+a]!==col))g[y*n+x]=col;}return g;};
+/* make room for the outline: drop the outermost ring of subject pixels only if the sprite touches the canvas edge */
+
+/* --- procedural animation --- */
+function shiftRows(f,n,fn){const g=new Uint8Array(n*n).fill(T);for(let y=0;y<n;y++){const s=fn(y);for(let x=0;x<n;x++){const X=x-s;if(X>=0&&X<n)g[y*n+x]=f[y*n+X];}}return g;}
+function bounds(f,n){let y0=n,y1=-1;for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(f[y*n+x]!==T){if(y<y0)y0=y;y1=y;}return [y0,y1];}
+function stretchAt(f,n,split,dir){ // dir=+1: pixels above split move up 1 (stretch), -1: move down 1 (squash)
+  const g=new Uint8Array(n*n).fill(T);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){let sy;if(dir>0)sy=y<split?y+1:y;else sy=y<=split?y-1:y;if(sy<0||sy>=n)continue;g[y*n+x]=f[sy*n+x];}
+  return g;}
+function vshift(f,n,d){const g=new Uint8Array(n*n).fill(T);for(let y=0;y<n;y++){const sy=y+d;if(sy<0||sy>=n)continue;for(let x=0;x<n;x++)g[y*n+x]=f[sy*n+x];}return g;}
+PX.animate=function(f,n,kind,count,light){
+  const [y0,y1]=bounds(f,n);if(y1<0)return [f];const hgt=y1-y0+1,mid=Math.round(y0+hgt*0.55);
+  const k=count||4,out=[];
+  for(let i=0;i<k;i++){const t=i/k,s=Math.sin(t*Math.PI*2);
+    if(kind==='breathe'){const a=Math.round((1-Math.cos(t*Math.PI*2))/2*(hgt>=20?2:1));let g=f;for(let j=0;j<a;j++)g=stretchAt(g,n,mid-j,1);out.push(g);}
+    else if(kind==='bounce'){const up=Math.round(Math.max(0,s)*Math.max(2,hgt*0.15));let g=vshift(f,n,up);if(i===0)g=stretchAt(f,n,mid,-1);out.push(g);}
+    else if(kind==='sway'){const amp=hgt>=20?2:1;out.push(shiftRows(f,n,y=>y<y0?0:Math.round(s*amp*(y1-y)/hgt)));}
+    else if(kind==='sparkle'){const g=f.slice();const edge=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=f[y*n+x];if(v===T)continue;if(y>0&&f[(y-1)*n+x]===T||y<mid)edge.push(y*n+x);}
+      let s2=(i+1)*9973;for(let j=0;j<2&&edge.length;j++){s2=(s2*16807)%2147483647;g[edge[s2%edge.length]]=light;}out.push(g);}
+    else out.push(f);}
+  return out;};
+})();
+</script>
 <script>
 (()=>{
 'use strict';
@@ -451,7 +677,12 @@ function analyze(f,n){
     if(same===0&&(empty>=6||distinct>=3))noise.push(y*n+x);
     const four=[idx(x,y-1),idx(x-1,y),idx(x+1,y),idx(x,y+1)];
     if(four.includes(T)){edge++;const L=lum(cols[v]);if(L<=Math.max(.3,minL+.12))darkEdge++;}}
-  return {used:usedArr.length,opaque,cover:opaque/(n*n),edge,outline:edge?darkEdge/edge:0,noise,contrast:maxL-minL};
+  // colour patches: count 4-connected same-colour regions. Hand-made pixel art has few, big patches; a shrunk photo has many tiny ones.
+  const seen=new Uint8Array(n*n);let regions=0,tiny=0;
+  for(let i=0;i<n*n;i++){if(f[i]===T||seen[i])continue;regions++;let size=0;const st=[i];seen[i]=1;
+    while(st.length){const j=st.pop();size++;const x=j%n,y=(j/n)|0;for(const k of [x>0?j-1:-1,x<n-1?j+1:-1,j-n,j+n]){if(k<0||k>=n*n||seen[k]||f[k]!==f[j])continue;seen[k]=1;st.push(k);}}
+    if(size<=2)tiny++;}
+  return {used:usedArr.length,opaque,cover:opaque/(n*n),edge,outline:edge?darkEdge/edge:0,noise,contrast:maxL-minL,regions,tiny,frag:opaque?regions/opaque:0};
 }
 function judge(){
   const n=S.size,res=S.frames.map(f=>analyze(f,n)),a=res[S.cur];const checks=[];let score=0;
@@ -469,6 +700,9 @@ function judge(){
   if(a.noise.length===0)add('ok','잡티 없음','홀로 떨어진 픽셀이 없어 깔끔해요.',20);
   else if(nr<.03)add('warn','잡티 '+a.noise.length+'개','튀는 픽셀이 조금 있어요. "문제 칸 표시"로 확인해 보세요.',13);
   else add('bad','잡티 '+a.noise.length+'개','흩어진 픽셀이 많아 지저분해 보여요. 자동 다듬기를 써 보세요.',4);
+  if(a.frag<=.09)add('ok','색 덩어리 깔끔함','같은 색끼리 큼직하게 모여 있어 도트답게 읽혀요.',15);
+  else if(a.frag<=.16)add('warn','색 조각이 조금 많음','작은 색 조각이 섞여 있어요. 비슷한 색 조각을 합치면 더 도트다워져요.',8);
+  else add('bad','사진 같은 질감','1~2칸짜리 색 조각이 '+a.tiny+'개나 돼서 사진을 줄인 것처럼 보여요. AI가 보고 그리기나 자동 다듬기를 써 보세요.',2);
   if(a.contrast>=.5)add('ok','명암 대비 좋음','가장 밝은 색과 어두운 색 차이가 충분해요.',15);
   else if(a.contrast>=.3)add('warn','명암 대비 약함','하이라이트나 그림자를 더 진하게 하면 입체감이 살아요.',9);
   else add('bad','명암 대비 부족','색들이 비슷한 밝기라 형태가 뭉개져요.',3);
@@ -481,14 +715,14 @@ function judge(){
     else if(mx<=.35)add('ok','애니메이션 '+S.frames.length+'프레임','프레임 사이 변화가 자연스러워요.',15);
     else add('warn','애니메이션이 튐','프레임끼리 차이가 커요. 중간 프레임을 넣으면 부드러워져요.',8);}
   else add('ok','정지 그림','프레임을 추가하면 움직이는 GIF가 돼요.',15);
-  score=Math.min(100,score);
+  score=Math.min(100,Math.round(score*100/115));
   const grade=score>=90?'S':score>=78?'A':score>=62?'B':score>=45?'C':'D';
   const sum=score>=78?'도트 그래픽으로 잘 정리된 그림이에요.':score>=62?'도트답지만 다듬을 곳이 조금 있어요.':'도트 규칙에서 벗어난 부분이 많아요.';
   return {score,grade,sum,checks,noise:allNoise};
 }
 let lastJudge=null;
 function openCheck(){lastJudge=judge();$('#ck-grade').textContent=lastJudge.grade;$('#ck-grade').style.color={S:'#ffc94a',A:'#6ee07a',B:'#4fd1c5',C:'#ffb347',D:'#ff5d73'}[lastJudge.grade]||'';
-  $('#ck-score').textContent=lastJudge.score+' / 100';$('#ck-sum').textContent=lastJudge.sum+' ('+(S.cur+1)+'번 프레임 기준)';
+  $('#ck-score').textContent=lastJudge.score+' / 100';$('#ck-sum').textContent=lastJudge.sum+' ('+(S.cur+1)+'번 프레임 기준) 이 점수는 도트 기법만 봐요. 무엇인지 알아볼 수 있는지는 AI 평가로 확인하세요.';
   const ul=$('#ck-list');ul.innerHTML='';lastJudge.checks.forEach(c=>{const li=document.createElement('li');const t=document.createElement('span');t.className='tag '+c.st;t.textContent={ok:'좋음',warn:'보완',bad:'문제'}[c.st];const d=document.createElement('div');const b=document.createElement('b');b.textContent=c.title;const s=document.createElement('small');s.textContent=c.msg;d.append(b,s);li.append(t,d);ul.appendChild(li);});
   $('#ck-show').disabled=!lastJudge.noise.length;$('#ck-aibox').hidden=true;show('#sh-check');}
 $('#b-check').onclick=openCheck;
@@ -498,7 +732,7 @@ function darkestIdx(){const c=colorsRGB();let b=0;c.forEach((v,i)=>{if(lum(v)<lu
 function cleanNoise(f,n){const g=f.slice();const nz=analyze(f,n).noise;nz.forEach(i=>{const x=i%n,y=Math.floor(i/n),cnt=new Map();for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;const v=(X<0||Y<0||X>=n||Y>=n)?T:f[Y*n+X];cnt.set(v,(cnt.get(v)||0)+1);}let best=T,bc=-1;cnt.forEach((c,v)=>{if(c>bc){bc=c;best=v;}});g[i]=best;});return g;}
 function addOutline(f,n,col){const g=f.slice();for(let y=0;y<n;y++)for(let x=0;x<n;x++){if(f[y*n+x]!==T)continue;const nb=[[x,y-1],[x-1,y],[x+1,y],[x,y+1]].some(([a,b])=>a>=0&&b>=0&&a<n&&b<n&&f[b*n+a]!==T&&f[b*n+a]!==col);if(nb)g[y*n+x]=col;}return g;}
 function needsOutline(f,n){return analyze(f,n).outline<.6;}
-$('#ck-fix').onclick=()=>{pushUndo();const n=S.size,d=darkestIdx();S.frames=S.frames.map(f=>{let g=cleanNoise(f,n);if(needsOutline(g,n))g=addOutline(g,n,d);return g;});issues=null;refreshAll();openCheck();toast('잡티를 지우고 필요한 곳에 외곽선을 둘렀어요 (되돌리기 가능)');};
+$('#ck-fix').onclick=()=>{pushUndo();const n=S.size,d=darkestIdx();S.frames=S.frames.map(f=>{let g=cleanNoise(f,n);if(analyze(g,n).frag>.09)g=PX.mergeTiny(g,n,d);if(needsOutline(g,n))g=addOutline(g,n,d);return g;});issues=null;refreshAll();openCheck();toast('잡티와 작은 색 조각을 정리하고 필요한 곳에 외곽선을 둘렀어요 (되돌리기 가능)');};
 
 $('#ck-ai').onclick=async()=>{
   const box=$('#ck-aibox'),sample=await capSample;box.hidden=false;
@@ -564,65 +798,148 @@ Reply with ONLY this JSON, nothing else:
 };
 $('#ai-stop').onclick=()=>aiAbort?.abort();
 
-/* ---------- 사진 → 도트 ---------- */
-let imgData=null,imgInfo=null;
-$('#b-img').onclick=()=>{$('#img-size').value=S.size;show('#sh-img');};
+/* ---------- 사진으로 GIF ---------- */
+let imgData=null,imgInfo=null,phImg=null,phBox=[.05,.05,.95,.95],phBoxSet=false,phAbort=null,phSubject='';
+const phCv=$('#ph-cv'),phCtx=phCv.getContext('2d');
+$('#b-img').onclick=async()=>{$('#img-size').value=[24,32,48,64].includes(S.size)?S.size:32;show('#sh-img');
+  const s=await capSample;const lim=s?await s.limits().catch(()=>null):null;phAI=!!(lim&&lim.images);
+  $('#ph-ai').hidden=!phAI;$('#ph-note').textContent=phAI?'"AI가 보고 그리기"는 AI가 사진 속 물체를 알아보고 도트로 다시 그려요. "바로 변환"은 사진을 그대로 줄여서 도트로 만들어요.':noAI()+' 지금은 "바로 변환"만 쓸 수 있어요.';};
+let phAI=false;
+function phDraw(){if(!phImg)return;const W=phCv.width,H=phCv.height;phCtx.clearRect(0,0,W,H);phCtx.drawImage(phImg,0,0,W,H);
+  const [a,b,c,d]=phBox;phCtx.fillStyle='rgba(10,8,16,.55)';phCtx.beginPath();phCtx.rect(0,0,W,H);phCtx.rect(a*W,b*H,(c-a)*W,(d-b)*H);phCtx.fill('evenodd');
+  phCtx.strokeStyle='#ffc94a';phCtx.lineWidth=Math.max(2,W/200);phCtx.setLineDash([10,6]);phCtx.strokeRect(a*W,b*H,(c-a)*W,(d-b)*H);phCtx.setLineDash([]);}
+let phDrag=null;
+const phPos=e=>{const r=phCv.getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))];};
+phCv.addEventListener('pointerdown',e=>{if(!phImg)return;phCv.setPointerCapture(e.pointerId);phDrag=phPos(e);});
+phCv.addEventListener('pointermove',e=>{if(!phDrag)return;const p=phPos(e);phBox=[Math.min(phDrag[0],p[0]),Math.min(phDrag[1],p[1]),Math.max(phDrag[0],p[0]),Math.max(phDrag[1],p[1])];phDraw();});
+phCv.addEventListener('pointerup',()=>{if(!phDrag)return;phDrag=null;if((phBox[2]-phBox[0])<.04||(phBox[3]-phBox[1])<.04){phBox=[.05,.05,.95,.95];phBoxSet=false;}else phBoxSet=true;phDraw();$('#ph-cap').textContent=phBoxSet?'이 네모 안의 물체를 그려요':'끌어서 물체를 네모로 고르세요';});
 $('#img-file').onchange=e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{
   let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,768/Math.max(w,h));w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;x.drawImage(im,0,0,w,h);
-  imgData=x.getImageData(0,0,w,h);imgInfo=detectPixelArt(imgData,k===1);showImgInfo(im);URL.revokeObjectURL(url);$('#img-go').disabled=false;};im.onerror=()=>toast('이미지를 열 수 없어요');im.src=url;};
+  imgData=x.getImageData(0,0,w,h);imgInfo=detectPixelArt(imgData,k===1);phImg=c;phSubject='';
+  const cw=Math.min(520,w),ch=Math.round(cw*h/w);phCv.width=cw*2;phCv.height=ch*2;phCv.style.aspectRatio=w+'/'+h;
+  phBox=[.05,.05,.95,.95];phBoxSet=false;$('#ph-wrap').hidden=false;$('#ph-cap').textContent='끌어서 물체를 네모로 고르세요';phDraw();showImgInfo();URL.revokeObjectURL(url);
+  $('#img-go').disabled=false;$('#ph-ai').disabled=false;$('#ph-status').textContent='';};im.onerror=()=>toast('이미지를 열 수 없어요');im.src=url;};
 function detectPixelArt(d,native){
   const {width:w,height:h,data}=d;const px=(x,y)=>{const i=(y*w+x)*4;return data[i+3]<128?-1:(data[i]<<16)|(data[i+1]<<8)|data[i+2];};
-  const set=new Set();for(let y=0;y<h;y++)for(let x=0;x<w;x++){set.add(px(x,y));if(set.size>5000)break;}
+  const set=new Set();for(let y=0;y<h&&set.size<=5000;y++)for(let x=0;x<w;x++)set.add(px(x,y));
   set.delete(-1);const colors=set.size;
-  let scale=1;if(native){for(let s=Math.min(32,Math.floor(Math.min(w,h)/4));s>=2;s--){let ok=0,tot=0;for(let y=0;y<h;y+=1)for(let x=0;x<w;x+=1){if((x%s===0&&y%s===0))continue;tot++;if(px(x,y)===px(x-x%s,y-y%s))ok++;}if(tot&&ok/tot>.97){scale=s;break;}}}
+  let scale=1;if(native){for(let s=Math.min(32,Math.floor(Math.min(w,h)/4));s>=2;s--){let ok=0,tot=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(x%s===0&&y%s===0)continue;tot++;if(px(x,y)===px(x-x%s,y-y%s))ok++;}if(tot&&ok/tot>.97){scale=s;break;}}}
   const nw=Math.round(w/scale),nh=Math.round(h/scale);
   const isPixel=native&&colors<=64&&(scale>=2||Math.max(w,h)<=128);
   const own=[];if(colors<=32)set.forEach(v=>own.push(((v>>16)&255).toString(16).padStart(2,'0')+((v>>8)&255).toString(16).padStart(2,'0')+(v&255).toString(16).padStart(2,'0')));
   return {colors,scale,nw,nh,isPixel,own,w,h};
 }
-function showImgInfo(im){
-  const c=$('#img-prev'),x=c.getContext('2d');x.clearRect(0,0,110,110);x.imageSmoothingEnabled=!imgInfo.isPixel;const k=Math.min(110/im.naturalWidth,110/im.naturalHeight);const w=im.naturalWidth*k,h=im.naturalHeight*k;x.drawImage(im,(110-w)/2,(110-h)/2,w,h);
+function showImgInfo(){
   const el=$('#img-info');el.innerHTML='';const v=document.createElement('div');v.className='verdict';
-  v.textContent=imgInfo.isPixel?'진짜 도트 그림이에요':'도트 그림이 아니에요';v.style.color=imgInfo.isPixel?'var(--good)':'var(--warn)';
-  const lines=[`크기 ${imgInfo.w}×${imgInfo.h}`,`색 ${imgInfo.colors>=5000?'5000개 이상':imgInfo.colors+'개'}`];
-  if(imgInfo.isPixel)lines.push(`픽셀 배율 ×${imgInfo.scale} → 원래 ${imgInfo.nw}×${imgInfo.nh}`,'원래 픽셀 그대로 가져올게요.');
-  else lines.push(imgInfo.colors>64?'색이 너무 많고 경계가 부드러워요(안티에일리어싱).':'픽셀 격자가 맞지 않아요.','지금 팔레트로 도트 변환할게요.');
-  el.appendChild(v);lines.forEach(t=>{const p=document.createElement('div');p.textContent=t;p.style.color='var(--mute)';el.appendChild(p);});
-  $('#img-res').hidden=false;
-  $('#img-pal').value=imgInfo.isPixel&&imgInfo.own.length?'own':'cur';$('#img-pal').options[1].disabled=!imgInfo.own.length;
-  if(imgInfo.isPixel){$('#img-clean').checked=false;$('#img-outline').checked=false;$('#img-bg').checked=false;const s=[16,24,32,48,64].find(s=>s>=Math.max(imgInfo.nw,imgInfo.nh));if(s)$('#img-size').value=s;}
-  else{$('#img-clean').checked=true;$('#img-outline').checked=true;$('#img-bg').checked=true;}
+  v.textContent=imgInfo.isPixel?'이미 도트 그림이에요':'일반 사진·그림이에요';v.style.color=imgInfo.isPixel?'var(--good)':'var(--mute)';
+  const p=document.createElement('div');p.style.color='var(--mute)';
+  p.textContent=imgInfo.isPixel?`픽셀 배율 ×${imgInfo.scale}, 원래 ${imgInfo.nw}×${imgInfo.nh}, ${imgInfo.colors}색. "바로 변환"하면 원래 픽셀 그대로 가져와요.`:`색 ${imgInfo.colors>=5000?'5000개 이상':imgInfo.colors+'개'}. 도트로 바꿔 그려요.`;
+  el.append(v,p);$('#img-res').hidden=false;
+  $('#img-pal').options[1].disabled=false;$('#img-pal').value=imgInfo.isPixel&&imgInfo.own.length?'own':'cur';
 }
-function downscaleRGBA(d,info,n){
-  const {width:w,height:h,data}=d;const out=new Float32Array(n*n*4);
-  if(info.isPixel){const s=info.scale,ox=Math.floor((n-info.nw)/2),oy=Math.floor((n-info.nh)/2);
-    for(let y=0;y<info.nh;y++)for(let x=0;x<info.nw;x++){const X=x+ox,Y=y+oy;if(X<0||Y<0||X>=n||Y>=n)continue;const sx=Math.min(w-1,x*s+(s>>1)),sy=Math.min(h-1,y*s+(s>>1)),i=(sy*w+sx)*4,o=(Y*n+X)*4;out[o]=data[i];out[o+1]=data[i+1];out[o+2]=data[i+2];out[o+3]=data[i+3];}
-    return out;}
-  const k=n/Math.max(w,h),tw=Math.max(1,Math.round(w*k)),th=Math.max(1,Math.round(h*k)),ox=Math.floor((n-tw)/2),oy=Math.floor((n-th)/2);
-  for(let Y=0;Y<th;Y++)for(let X=0;X<tw;X++){const x0=Math.floor(X/tw*w),x1=Math.max(x0+1,Math.floor((X+1)/tw*w)),y0=Math.floor(Y/th*h),y1=Math.max(y0+1,Math.floor((Y+1)/th*h));
-    let r=0,g=0,b=0,a=0,c=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*w+x)*4,al=data[i+3]/255;r+=data[i]*al;g+=data[i+1]*al;b+=data[i+2]*al;a+=data[i+3];c++;}
-    const o=((Y+oy)*n+(X+ox))*4,aw=a/255||1;out[o]=r/aw;out[o+1]=g/aw;out[o+2]=b/aw;out[o+3]=a/c;}
-  return out;
-}
-function removeBg(px,n){
-  const corners=[[0,0],[n-1,0],[0,n-1],[n-1,n-1]].map(([x,y])=>(y*n+x)*4).filter(o=>px[o+3]>128);if(corners.length<3)return;
-  const ref=[0,1,2].map(k=>corners.reduce((s,o)=>s+px[o+k],0)/corners.length);
-  const near=o=>px[o+3]>128&&Math.abs(px[o]-ref[0])+Math.abs(px[o+1]-ref[1])+Math.abs(px[o+2]-ref[2])<70;
-  const seen=new Uint8Array(n*n),st=[];for(let i=0;i<n;i++)st.push([i,0],[i,n-1],[0,i],[n-1,i]);
-  while(st.length){const [x,y]=st.pop();if(x<0||y<0||x>=n||y>=n)continue;const j=y*n+x;if(seen[j])continue;seen[j]=1;if(!near(j*4))continue;px[j*4+3]=0;st.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);}
+function phStatus(t,err){const s=$('#ph-status');s.textContent=t;s.className='status'+(err?' err':'');}
+/* colours of the boxed subject → a palette (k-means + a dark outline colour) */
+function photoPalette(k){const {width:w,height:h,data}=PX.shrink(imgData,160);const [a,b,c,d]=phBox;const pts=[];
+  for(let y=Math.floor(b*h);y<d*h;y++)for(let x=Math.floor(a*w);x<c*w;x++){const o=(y*w+x)*4;if(data[o+3]>127&&(x+y)%2===0)pts.push([data[o],data[o+1],data[o+2]]);}
+  const cl=PX.kmeans(pts,k,12).map(q=>q.c.map(v=>Math.round(Math.max(0,Math.min(255,v)))));
+  cl.sort((p,q)=>lum(p)-lum(q));const dk=cl[0].map(v=>Math.round(v*.45));return [rgb2hex(dk)].concat(cl.map(rgb2hex));}
+function pixelArtImport(n){const {width:w,height:h,data}=imgData,s=imgInfo.scale,f=blank(n),ox=Math.floor((n-imgInfo.nw)/2),oy=Math.floor((n-imgInfo.nh)/2),cols=colorsRGB();
+  for(let y=0;y<imgInfo.nh;y++)for(let x=0;x<imgInfo.nw;x++){const X=x+ox,Y=y+oy;if(X<0||Y<0||X>=n||Y>=n)continue;const sx=Math.min(w-1,x*s+(s>>1)),sy=Math.min(h-1,y*s+(s>>1)),i=(sy*w+sx)*4;if(data[i+3]<128)continue;f[Y*n+X]=nearest([data[i],data[i+1],data[i+2]],cols);}
+  return f;}
+function lightestIdx(){const c=colorsRGB();let b=0;c.forEach((v,i)=>{if(lum(v)>lum(c[b]))b=i;});return b;}
+/* local conversion of the boxed subject → one clean frame */
+function localSprite(n,hint){
+  const r=PX.convert(imgData,n,colorsRGB(),{hint,colors:Math.min(10,S.colors.length)});
+  let f=PX.despeckle(r.frame,n);f=PX.mergeTiny(f,n,-1);f=PX.mergeTiny(f,n,-1);f=PX.outline(f,n,darkestIdx());return {f,info:r.info};}
+function guessMove(text){const t=(text||'').toLowerCase();
+  if(/튀|점프|jump|bounc|통통|뛰/.test(t))return 'bounce';if(/흔들|살랑|꼬리|바람|sway|wave|wag|날개|펄럭/.test(t))return 'sway';
+  if(/반짝|빛|별|보석|sparkl|shin|glow/.test(t))return 'sparkle';if(/멈|정지|가만/.test(t))return 'none';return 'breathe';}
+function finishFrames(frames,n,move,count,label,rough){
+  // self-check: tidy each frame, make sure it really moves, then put it on the canvas
+  const d=darkestIdx();
+  frames=frames.map(f=>{let g=PX.despeckle(f,n);const a=analyze(g,n);if(a.opaque&&a.outline<.5)g=PX.outline(g,n,d);return g;});
+  const moving=frames.length>1&&frames.some(f=>f.some((v,i)=>v!==frames[0][i]));
+  if(!moving&&move!=='none')frames=PX.animate(frames[0],n,move==='auto'?'breathe':move,count,lightestIdx());
+  pushUndo();if(n!==S.size)resizeTo(n,false);S.frames=frames;S.cur=0;issues=null;
+  if(!$('#fps').value||S.fps<3){S.fps=6;$('#fps').value=6;}
+  fillPalSel();refreshAll();restartPreview();hide();const j=judge();toast(rough&&!imgInfo.isPixel?`${label} · ${frames.length}프레임. 사진을 줄인 결과라 모양이 뭉개질 수 있어요${phAI?'. "AI가 보고 그리기"가 더 정확해요':''}`:`${label} · ${frames.length}프레임 · 도트 판정 ${j.grade}등급 (${j.score}점)`);
 }
 $('#img-go').onclick=()=>{
-  if(!imgData)return;const n=+$('#img-size').value;pushUndo();
-  if($('#img-pal').value==='own'&&imgInfo.own.length){applyPalette(imgInfo.own.slice(0,32),'custom');}
-  const px=downscaleRGBA(imgData,imgInfo,n);if($('#img-bg').checked)removeBg(px,n);
-  if(n!==S.size)resizeTo(n);
-  const cols=colorsRGB();let f=blank(n);for(let i=0;i<n*n;i++){const o=i*4;if(px[o+3]<128)continue;f[i]=nearest([px[o],px[o+1],px[o+2]],cols);}
-  if($('#img-clean').checked)f=cleanNoise(f,n);
-  if($('#img-outline').checked&&needsOutline(f,n))f=addOutline(f,n,darkestIdx());
-  S.frames.splice(S.cur+1,0,f);S.cur++;issues=null;fillPalSel();refreshAll();restartPreview();hide();
-  const j=judge();toast(`${S.cur+1}번 프레임에 넣었어요 · 도트 판정 ${j.grade}등급`);
+  if(!imgData)return;const n=+$('#img-size').value,count=+$('#ph-frames').value;let move=$('#ph-move').value;if(move==='auto')move=guessMove($('#ph-desc').value);
+  if($('#img-pal').value==='own'){const own=imgInfo.isPixel&&imgInfo.own.length?imgInfo.own.slice(0,32):photoPalette(15);pushUndo();applyPalette(own,'custom');}
+  let f;if(imgInfo.isPixel)f=pixelArtImport(n);else f=localSprite(n,phBoxSet?phBox:undefined).f;
+  const frames=move==='none'?[f]:PX.animate(f,n,move,count,lightestIdx());
+  finishFrames(frames,n,move,count,'사진을 줄여서 도트로 바꿨어요',true);
 };
+function cropBlob(box){return new Promise(ok=>{const {width:w,height:h}=imgData;const m=.06;const a=Math.max(0,box[0]-m),b=Math.max(0,box[1]-m),c=Math.min(1,box[2]+m),d=Math.min(1,box[3]+m);
+  const cw=Math.max(8,Math.round((c-a)*w)),ch=Math.max(8,Math.round((d-b)*h));const cv2=document.createElement('canvas');cv2.width=cw;cv2.height=ch;
+  cv2.getContext('2d').drawImage(phImg,a*w,b*h,cw,ch,0,0,cw,ch);cv2.toBlob(b2=>ok(b2),'image/jpeg',.9);});}
+const fullBlob=()=>new Promise(ok=>phImg.toBlob(b=>ok(b),'image/jpeg',.9));
+$('#ph-ai').onclick=async()=>{
+  const sample=await capSample;if(!sample||!imgData)return;
+  const n=+$('#img-size').value,count=+$('#ph-frames').value,desc=$('#ph-desc').value.trim(),moveSel=$('#ph-move').value;
+  phAbort=new AbortController();const signal=phAbort.signal;$('#ph-ai').disabled=true;$('#img-go').disabled=true;$('#ph-stop').hidden=false;
+  try{
+    /* 1) look: what is it, where is it, how should it move */
+    phStatus('AI가 사진을 보고 있어요…');
+    const seen=await sample.json(`You are looking at a photo the user wants turned into an animated pixel-art sprite.
+${desc?`The user describes it as: "${desc}". Trust the user's description about WHAT the subject is and how it should move.`:'The user gave no description.'}
+${phBoxSet?`The user drew a box around the subject at x0=${phBox[0].toFixed(2)}, y0=${phBox[1].toFixed(2)}, x1=${phBox[2].toFixed(2)}, y1=${phBox[3].toFixed(2)} (fractions of width/height). The subject is inside that box.`:'Find the single main subject yourself.'}
+Identify the subject precisely (species/breed or object type, colours and markings, pose, view angle, distinctive features that must stay recognisable at low resolution).
+Reply ONLY JSON: {"subject":"짧은 한국어 이름 (예: 치즈 태비 고양이)","subject_en":"precise English description","bbox":[x0,y0,x1,y1],"view":"front|side|3/4|top","pose":"short English","colors":["#hex main colours, 3-6"],"features":["key features, English"],"motion":"breathe|bounce|sway|sparkle|walk|blink|tail|other","motion_en":"one short sentence describing a seamless loop that suits this subject (use the user's wish if given)"}`,{images:[await fullBlob()],modelTier:'default',signal});
+    phSubject=String(seen.subject||'');
+    if(!phBoxSet&&Array.isArray(seen.bbox)&&seen.bbox.length===4){const bb=seen.bbox.map(v=>Math.max(0,Math.min(1,+v||0)));if(bb[2]>bb[0]+.03&&bb[3]>bb[1]+.03){phBox=bb;phDraw();}}
+    $('#ph-cap').textContent='AI가 찾은 물체: '+(phSubject||'알 수 없음');
+    /* 2) rough trace of the boxed area, so proportions and colours match the photo */
+    if($('#img-pal').value==='own'){pushUndo();applyPalette(photoPalette(15),'custom');}
+    const trace=localSprite(n,phBox).f,traceRows=toRows(trace,n).join('\n');
+    const cols=colorsRGB(),dark=darkestIdx();
+    const pal=S.colors.map((h,i)=>`${CH[i]} = #${h} (brightness ${Math.round(lum(cols[i])*100)}%)`).join('\n');
+    const wantMove=moveSel==='auto'?(seen.motion_en||'gentle idle breathing'):({breathe:'gentle breathing (body rises 1px and settles)',bounce:'a small hop with squash on landing',sway:'swaying side to side, top moves most',sparkle:'little sparkles twinkling on it',none:'no motion'})[moveSel];
+    const nf=moveSel==='none'?1:count;
+    phStatus(`"${phSubject||'물체'}"(으)로 봤어요. 도트로 그리는 중… (30초~1분)`);
+    /* 3) draw: redraw as real pixel art, animated */
+    const prompt=`You are a top professional pixel artist. Redraw the subject of the attached photo as a ${n}x${n} pixel-art sprite.
+Subject: ${seen.subject_en||desc||'the main subject'}. View: ${seen.view||'as in the photo'}. Pose: ${seen.pose||'as in the photo'}.
+Must stay recognisable: ${(seen.features||[]).join('; ')||'its silhouette and colours'}. Main colours in the photo: ${(seen.colors||[]).join(', ')}.
+${desc?`User's note: "${desc}".`:''}
+Use ONLY this palette. Each pixel is one character; '.' = transparent background (do NOT draw the photo's background or floor):
+${pal}
+Darkest colour '${CH[dark]}' is for the outline.
+
+Below is a rough automatic trace of the photo at this size. It shows proportions and where colours sit, but it is noisy and its outline may be wrong. Use it only as a guide; redraw cleanly:
+${traceRows}
+
+Pixel-art rules:
+- Read-first: it must read instantly as ${seen.subject_en||'the subject'} even as a tiny icon. Exaggerate the defining parts (for animals: ears, eyes, muzzle, tail; for objects: their iconic shape).
+- Clean 1px outline (darkest colour) around the silhouette, no jaggies or doubled lines. Separate limbs/parts from each other with a 1px outline or gap so legs never merge into one block.
+- Simplify fur/texture into 2-3 flat tones per material (dark, mid, light) with light from the top-left; draw markings (stripes, patches, white chest/socks) as their own clean shapes.
+- Eyes: 2x2 (or 2x1 at 24px) with a dark pupil and one coloured/highlight pixel. Small pink/dark nose pixel when it has one.
+- Every part (ear tips, tail tip, paws) stays inside the canvas with at least 1px margin. Subject centred, filling about 70-85% of the canvas, standing on the bottom rows.
+- No isolated stray pixels, no photo noise, no background.
+${nf>1?`Animation: ${nf} frames forming a smooth seamless loop: ${wantMove}. Keep the design identical between frames; move only what moves, 1-2px per frame.`:'Exactly 1 frame.'}
+
+Reply with ONLY this JSON: {"frames":[[${n} strings of exactly ${n} chars]${nf>1?', ...':''}],"fps":6}`;
+    const r=await sample(prompt,{images:[await cropBlob(phBox)],modelTier:'complex',signal,onText:({text})=>{const rows=(text.match(/"[^"\n]{8,}"/g)||[]).length;phStatus(`"${phSubject||'물체'}" 그리는 중… ${rows}줄`);}});
+    const d=parseJSON(r.text);if(!Array.isArray(d.frames)||!d.frames.length)throw new Error('frames');
+    let frames=d.frames.slice(0,8).map(rows=>{const arr=Array.isArray(rows)?rows:String(rows).split('\n');return fromRows(arr.map(x=>String(x).padEnd(n,'.')),n);});
+    // sanity: an almost empty drawing means the answer went wrong → fall back to the trace
+    const cover=frames[0].filter(v=>v!==T).length/(n*n);
+    if(cover<.05){frames=[trace];toast('AI 그림이 비어 있어서 사진 변환 결과를 썼어요');}
+    if(d.fps){S.fps=Math.max(2,Math.min(12,+d.fps||6));$('#fps').value=S.fps;}
+    finishFrames(frames,n,moveSel==='auto'?guessMove(seen.motion+' '+desc):moveSel,count,`"${phSubject||'그림'}" 완성`);
+  }catch(e){const c=e&&e.code;phStatus(c==='cancelled'||(e&&e.name==='AbortError')?'멈췄어요.':c==='not_granted'?'AI 사용이 허용되지 않았어요.':c==='rate_limited'?'요청이 많아요. 잠시 후 다시 눌러 주세요.':c==='images_unavailable'?'이 화면에서는 AI에 사진을 보낼 수 없어요. "바로 변환"을 써 주세요.':'그림을 받지 못했어요. 다시 눌러 주세요.',true);}
+  finally{$('#ph-ai').disabled=false;$('#img-go').disabled=false;$('#ph-stop').hidden=true;phAbort=null;}
+};
+$('#ph-stop').onclick=()=>phAbort?.abort();
+/* 말로 설명하기 (dictation) */
+(async()=>{const d=await use('dictation');if(!d)return;const mic=$('#ph-mic');mic.hidden=false;let base='';
+  d.onPartial(({text})=>{$('#ph-desc').value=(base+' '+text).trim();});
+  d.onFinal(({text})=>{base=(base+' '+text).trim();$('#ph-desc').value=base;});
+  d.onState(({state})=>{mic.textContent=state==='listening'?'그만':'말하기';mic.setAttribute('aria-pressed',state==='listening');});
+  mic.onclick=()=>{if(mic.getAttribute('aria-pressed')==='true'){d.stop().catch(()=>{});return;}base=$('#ph-desc').value.trim();d.start().catch(e=>{if(e&&e.code==='not_granted')mic.hidden=true;});};
+})();
 
 /* ---------- GIF encoder (GIF89a + LZW) ---------- */
 function lzw(ind,minCode){
